@@ -1,0 +1,48 @@
+with-expecter: true
+packages:
+    gitlab.com/Linkimania/Me/internal/users:
+        # place your package-specific config here
+        config:
+            dir: internal/mocks/users
+            outpkg: "{{.PackageName}}_test"
+        interfaces:
+            # select the interfaces you want mocked
+            UserDB:
+                # Modify package-level config for this specific interface (if applicable)
+                #config:
+            UserToken:
+            UserTS:
+            UserFS:
+            UserUC:
+            CashDB:
+    gitlab.com/Linkimania/Me/internal/filestorage:
+        config:
+            dir: internal/mocks/filestorage
+            outpkg: "{{.PackageName}}_test"
+        interfaces:
+            S3Client:
+            ApiError:
+            S3Waiter:
+    gitlab.com/Linkimania/Me/internal/chats:
+        # place your package-specific config here
+        config:
+            dir: internal/mocks/chats
+            outpkg: "{{.PackageName}}_test"
+        interfaces:            
+            ChatI:
+            MessageI:
+            ChatRepo:
+            MessageRepo:
+            ChatWSI:
+            Creater:
+            ChatTS:
+            ChatUC:
+            UserRepo:
+    gitlab.com/Linkimania/Me/internal/auth:
+        config:
+            dir: internal/mocks/auth
+            outpkg: "{{.PackageName}}_test"
+        interfaces:            
+            DBMock:
+                           
+            

@@ -1,0 +1,28 @@
+version:
+  name: test
+path:
+  template: "web/templates"
+  image: "web/static/img"
+  log: "logs/me_test.log"
+http: 
+  port: 8080
+db:
+  host:     localhost:5433
+  username: 
+  password: 
+  database: 
+s3: 
+  host:   http://localhost:9000
+  access: 
+  secret: 
+  bucket: 
+token: 
+  type:   jwt
+  secret: 
+redis:
+  host: localhost:6380
+  password: 
+  username: 
+logger:
+  level: DEBUG
+  type: file

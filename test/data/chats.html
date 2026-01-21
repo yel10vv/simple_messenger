@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chats</title>
+    <link rel="icon" type="image/x-icon" href="../static/ico/favicon.ico" />
+    <link href="../static/css/bootstrap.min.css" rel="stylesheet" />
+    <!-- <link href="../static/css/sign.css" rel="stylesheet"> -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.css"
+    />
+    <link href="../static/css/chats.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.4.15/dist/vue.global.min.js"></script>
+    <script src="https://unpkg.com/vue-router@4/dist/vue-router.global.prod.js"></script>
+    <link href="../static/css/my.css" rel="stylesheet" />
+  </head>
+
+  <body>
+    <nav
+      class="navbar navbar-expand-lg fixed-top navbar-dark bg-dark"
+      aria-label="Main navigation"
+    >
+      <div class="container-fluid">
+        <div
+          class="navbar-collapse offcanvas-collapse"
+          id="navbarsExampleDefault"
+        >
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item">
+              <a class="nav-link" href="/profile">Profile</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" href="/chats">Chats</a>
+            </li>
+          </ul>
+          <div class="d-flex">
+            <input
+              class="form-control me-2"
+              type="search"
+              id="searchUser"
+              placeholder="Search"
+              aria-label="Search"
+            />
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+              <li class="nav-item">
+                <div class="nav-link" id="outputUsername">[[.Username]]</div>
+              </li>
+            </ul>
+            <a href="/logout" class="btn btn-outline-success" type="submit"
+              >Logout</a
+            >
+          </div>
+        </div>
+      </div>
+    </nav>
+    <!-- char-area -->
+    <section class="message-area py-3 py-md-5 py-xl-8">
+      <div class="container" id="app">
+        <div class="row">
+          <div class="col-12">
+            <div class="chat-area">
+              <!-- chatlist -->
+              <div class="chatlist">
+                <div class="modal-dialog-scrollable">
+                  <div class="modal-content">
+                    <!-- голова списка чатов -->
+                    <div class="chat-header">
+                      <div class="msg-search">
+                        <input
+                          type="text"
+                          class="form-control"
+                          id="inlineFormInputGroup"
+                          placeholder="Search"
+                          aria-label="search"
+                        />
+                        <a class="add" href="#"
+                          ><img
+                            class="img-fluid"
+                            src="https://mehedihtml.com/chatbox/assets/img/add.svg"
+                            alt="add"
+                        /></a>
+                      </div>
+                    </div>
+                    <!-- конец головы списка чатов -->
+                    <!-- начало сиска чатов -->
+                    <div class="modal-body">
+                      <!-- chat-list -->
+                      <div class="chat-lists">
+                        <div class="chat-list" id="chatList">
+                          <p v-if="loading">Загрузка...</p>
+                          <div v-else>
+                            <a
+                              v-for="user in sortedChats"
+                              class="d-flex align-items-center my-chat"
+                              :data-userChatID="user.id"
+                              @click.prevent="changeChat($event)"
+                            >
+                              <div class="flex-shrink-0">
+                                <img
+                                  class="img-fluid"
+                                  :src="`/api/image/${user.avatar}`"
+                                  alt="user img"
+                                  style="height: 50px; width: 50px"
+                                />
+                              </div>
+                              <div class="flex-grow-1 ms-3">
+                                <h3>{{ user.username }}</h3>
+                                <p v-if="user.me">Me:</p>
+                                <p v-else>{{user.username}}:</p>
+                                <p>{{ user.last.slice(0,25)}}</p>
+                                <p>{{ formatDate(user.time)}}</p>
+                              </div>
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <!-- конец списка чатов -->
+                  </div>
+                </div>
+              </div>
+              <!-- chatlist -->
+
+              <!-- chatbox -->
+              <div class="chatbox">
+                <div class="modal-dialog-scrollable">
+                  <div class="modal-content">
+                    <h3 v-if="loadingMess">Выбирите кому хотите написать</h3>
+                    <div v-else>
+                      <div class="msg-head">
+                        <div class="row">
+                          <div class="col-8">
+                            <div class="d-flex align-items-center">
+                              <span class="chat-icon"
+                                ><img
+                                  class="img-fluid"
+                                  src="https://mehedihtml.com/chatbox/assets/img/arroleftt.svg"
+                                  alt="image title"
+                              /></span>
+                              <div class="flex-shrink-0">
+                                <img
+                                  class="img-fluid"
+                                  :src="`/api/image/${messBox.avatar}`"
+                                  alt="user img"
+                                  style="height: 50px; width: 50px"
+                                />
+                              </div>
+                              <div class="flex-grow-1 ms-3">
+                                <h3>
+                                  <a
+                                    :href="`/profile/${messBox.username}`"
+                                    class="badge bg-secondary"
+                                    >{{ messBox.username }}</a
+                                  >
+                                </h3>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="col-4">
+                            <ul class="moreoption">
+                              <li class="navbar nav-item dropdown">
+                                <a
+                                  class="nav-link dropdown-toggle"
+                                  href="#"
+                                  role="button"
+                                  data-bs-toggle="dropdown"
+                                  aria-expanded="false"
+                                  ><i
+                                    class="fa fa-ellipsis-v"
+                                    aria-hidden="true"
+                                  ></i
+                                ></a>
+                                <ul class="dropdown-menu">
+                                  <li>
+                                    <a class="dropdown-item" href="#">Action</a>
+                                  </li>
+                                  <li>
+                                    <a class="dropdown-item" href="#"
+                                      >Another action</a
+                                    >
+                                  </li>
+                                  <li>
+                                    <hr class="dropdown-divider" />
+                                  </li>
+                                  <li>
+                                    <a class="dropdown-item" href="#"
+                                      >Something else here</a
+                                    >
+                                  </li>
+                                </ul>
+                              </li>
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="modal-body">
+                        <div
+                          class="msg-body"
+                          id="chat-container"
+                          style="height: 70vh; overflow-y: auto"
+                        >
+                          <ul>
+                            <li
+                              v-for="message in messBox.messages"
+                              :class="{'sender': !message.me, 'repaly': message.me}"
+                            >
+                              <div v-if="message.await">Загружается...</div>
+                              <p>{{ message.text}}</p>
+                              <span class="time"
+                                >{{ formatDate(message.time) }}</span
+                              >
+                            </li>
+                          </ul>
+                        </div>
+                      </div>
+                      <!-- отправка сообщения -->
+                      <div class="send-box">
+                        <form action="">
+                          <input
+                            type="text"
+                            class="form-control"
+                            aria-label="message…"
+                            placeholder="Write message…"
+                            id="inputMessage"
+                          />
+                          <button type="button" @click.prevent="sendMessage">
+                            <i class="fa fa-paper-plane" aria-hidden="true"></i>
+                            Send
+                          </button>
+                        </form>
+
+                        <div class="send-btns">
+                          <div class="attach">
+                            <div class="button-wrapper">
+                              <span class="label">
+                                <img
+                                  class="img-fluid"
+                                  src="https://mehedihtml.com/chatbox/assets/img/upload.svg"
+                                  alt="image title"
+                                />
+                                attached file </span
+                              ><input
+                                type="file"
+                                name="upload"
+                                id="upload"
+                                class="upload-box"
+                                placeholder="Upload File"
+                                aria-label="Upload File"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <!-- конец отправки -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <!-- chatbox -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- char-area -->
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script src="../static/js/bootstrap.bundle.min.js"></script>
+    <script src="../static/js/my.js"></script>
+    <script src="../static/js/myChats.js"></script>
+  </body>
+</html>

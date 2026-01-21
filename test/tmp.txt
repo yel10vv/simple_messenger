@@ -1,0 +1,3 @@
+DB CLEAR GOOD
+Redis CLEAR GOOD
+Keys after: []

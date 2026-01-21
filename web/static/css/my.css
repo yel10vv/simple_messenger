@@ -1,0 +1,18 @@
+.avatar {
+  max-width: 150px;
+  max-height: 150px;
+}
+
+.my-chat {
+  padding: 10px;
+  border: 1px solid #ccc;
+  transition:
+    background-color 0.3s,
+    border-color 0.3s;
+}
+
+/* при наведении меняем фон и рамку */
+.my-chat:hover {
+  background-color: #f0f0f0; /* светлый фон */
+  border-color: #007bff; /* цвет рамки */
+}

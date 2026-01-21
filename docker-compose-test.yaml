@@ -1,0 +1,134 @@
+version: '3.9'
+services:
+  minio:
+    restart: always
+    image: minio/minio 
+    ports:
+      - 9000:9000
+      - 9001:9001
+    container_name: minio-test
+    volumes:
+      - test-minio_data:/data
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ROOTNAME
+      MINIO_ROOT_PASSWORD: CHANGEME123 
+
+  postgres_test:
+    restart: always
+    image: postgres
+    ports: 
+      - 5433:5432
+    container_name: db-test
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: testdatabase
+    volumes:
+      - testpgdata:/var/lib/postgresql/data
+      - ./dev/sql/db_init.sql:/docker-entrypoint-initdb.d/db_init.sql
+    
+  adminer:
+    image: adminer
+    container_name: my_adminer
+    ports:
+      - "8081:8080"
+    restart: always
+
+
+  redis-test:
+    image: redis
+    restart: always
+    container_name: redis-test
+    ports: 
+      - 6380:6379
+    volumes:
+      - test-redis_data:/data
+      - ./dev/redis/redis.conf:/usr/local/etc/redis/redis.conf
+      - ./dev/redis/users.acl:/etc/redis/users.acl
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+
+  redisinsight:
+    image: redis/redisinsight
+    restart: always
+    container_name: redisinsight
+    ports:
+      - "5540:5540"
+    depends_on:
+      - redis-test
+    volumes:
+      - test-redis-insight:/data
+  
+  loki:
+    image: grafana/loki:latest
+    container_name: loki
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./configs/loki.yaml:/etc/loki/local-config.yaml
+    networks:
+      - loki
+
+  grafana:
+    environment:
+      - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_FEATURE_TOGGLES_ENABLE=alertingSimplifiedRouting,alertingQueryAndExpressionsStepMode
+    entrypoint:
+      - sh
+      - -euc
+      - |
+        mkdir -p /etc/grafana/provisioning/datasources
+        cat <<EOF > /etc/grafana/provisioning/datasources/ds.yaml
+        apiVersion: 1
+        datasources:
+        - name: Loki
+          type: loki
+          access: proxy 
+          orgId: 1
+          url: http://loki:3100
+          basicAuth: false
+          isDefault: true
+          version: 1
+          editable: false
+        EOF
+        /run.sh
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    networks:
+      - loki
+
+  alloy:
+    image: grafana/alloy:latest
+    container_name: alloy
+    command: 
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    ports:
+      - "12345:12345"   # UI Alloy (http://localhost:12345)
+      #- "12346:12346"   # Metrics scraping target (опционально)
+    volumes:
+      - ./configs/config.alloy:/etc/alloy/config.alloy
+      - ./logs:/var/log:ro
+      # - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    depends_on:
+      - loki
+      # - prometheus
+      # - tempo
+    networks:
+      - loki
+
+networks:
+  loki:
+
+volumes:
+  testpgdata:
+  test-minio_data:
+  test-redis_data:
+  test-redis-insight:

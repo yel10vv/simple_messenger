@@ -1,0 +1,9 @@
+/coverage
+/dockerVolume
+.vscode
+/logs
+/node_modules
+package-lock.json
+package.json
+help.md
+template.md
